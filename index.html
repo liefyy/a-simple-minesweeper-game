@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Minesweeper</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --tile: #e9ecef;
+            --tile-hover: #dee2e6;
+            --revealed: #ffffff;
+            --text: #495057;
+            --mine: #ff6b6b;
+            --accent: #339af0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        h2 { margin-bottom: 20px; font-weight: 300; }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(6, 50px);
+            grid-template-rows: repeat(6, 50px);
+            gap: 4px;
+            background: #adb5bd;
+            padding: 4px;
+            border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            background-color: var(--tile);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .cell:hover:not(.revealed) {
+            background-color: var(--tile-hover);
+        }
+
+        .cell.revealed {
+            background-color: var(--revealed);
+            cursor: default;
+        }
+
+        .cell.mine {
+            background-color: var(--mine) !important;
+        }
+
+        .message {
+            margin-top: 20px;
+            height: 24px;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 8px 16px;
+            border: none;
+            background: var(--accent);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Minesweeper 6x6</h2>
+    <div id="grid"></div>
+    <div class="message" id="status"></div>
+    <button onclick="initGame()">Reset Game</button>
+
+    <script>
+        const size = 6;
+        const minesCount = 6;
+        let board = [];
+        let revealedCount = 0;
+        let gameOver = false;
+
+        function initGame() {
+            const grid = document.getElementById('grid');
+            const status = document.getElementById('status');
+            grid.innerHTML = '';
+            status.innerText = '';
+            board = [];
+            revealedCount = 0;
+            gameOver = false;
+
+            // Create empty board
+            for (let r = 0; r < size; r++) {
+                board[r] = [];
+                for (let c = 0; c < size; c++) {
+                    board[r][c] = { isMine: false, revealed: false, count: 0, r, c };
+                    const cellDiv = document.createElement('div');
+                    cellDiv.classList.add('cell');
+                    cellDiv.id = `cell-${r}-${c}`;
+                    cellDiv.onclick = () => reveal(r, c);
+                    grid.appendChild(cellDiv);
+                }
+            }
+
+            // Plant mines
+            let planted = 0;
+            while (planted < minesCount) {
+                let r = Math.floor(Math.random() * size);
+                let c = Math.floor(Math.random() * size);
+                if (!board[r][c].isMine) {
+                    board[r][c].isMine = true;
+                    planted++;
+                }
+            }
+
+            // Calculate numbers
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (board[r][c].isMine) continue;
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < size && nc >= 0 && nc < size && board[nr][nc].isMine) {
+                                count++;
+                            }
+                        }
+                    }
+                    board[r][c].count = count;
+                }
+            }
+        }
+
+        function reveal(r, c) {
+            if (gameOver || board[r][c].revealed) return;
+
+            const cell = board[r][c];
+            const el = document.getElementById(`cell-${r}-${c}`);
+            cell.revealed = true;
+            el.classList.add('revealed');
+
+            if (cell.isMine) {
+                el.classList.add('mine');
+                el.innerText = '💣';
+                document.getElementById('status').innerText = 'Game Over!';
+                gameOver = true;
+                return;
+            }
+
+            revealedCount++;
+            if (cell.count > 0) {
+                el.innerText = cell.count;
+            } else {
+                // Auto-reveal neighbors for empty cells
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        let nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+                            reveal(nr, nc);
+                        }
+                    }
+                }
+            }
+
+            checkWin();
+        }
+
+        function checkWin() {
+            if (revealedCount === (size * size) - minesCount) {
+                document.getElementById('status').innerText = 'i love you.';
+                gameOver = true;
+            }
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
